@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TrendingDown, ShieldCheck, Layers, RotateCcw, Target } from "lucide-react";
+import { TrendingDown, Layers, RotateCcw, Target } from "lucide-react";
 import { getKpis, Kpis, latestRunId } from "@/lib/api";
+import detectorTest from "@/public/seed/detector_test.json";
 import { Figure, ARROW } from "./ui";
 
 type Cell = {
@@ -13,6 +14,7 @@ type Cell = {
 };
 
 const pctFmt = (n: number) => `${Math.round(n)}%`;
+const pct2 = (n: number) => `${(n * 100).toFixed(2)}%`;
 
 const CELLS: Cell[] = [
   {
@@ -54,7 +56,7 @@ const CELLS: Cell[] = [
       ),
   },
   {
-    label: "Best recall",
+    label: "Best recall, this run",
     icon: Target,
     accent: "text-accent-500",
     render: (k) =>
@@ -95,37 +97,90 @@ export function KpiBar() {
     })();
   }, []);
 
+  const { model, fixed_rules: rules, test_fraud: frauds, test_transactions: tested } = detectorTest;
+
   return (
-    <div className="border-b border-line bg-surface/50 px-5 py-3 sm:px-8 lg:px-10">
-      <div className="mx-auto flex w-full max-w-[1400px] items-center gap-3">
-        <div className="hidden shrink-0 items-center gap-2 pr-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-700 md:flex">
-          <ShieldCheck className="h-4 w-4" />
-          Co-evolution scoreboard
-        </div>
-        <div className="scroll-thin flex flex-1 items-stretch gap-2 overflow-x-auto">
-          {CELLS.map((c) => {
-            const Icon = c.icon;
-            return (
-              <div
-                key={c.label}
-                className="flex min-w-[150px] flex-1 items-center gap-3 rounded border border-line bg-surface/70 px-3 py-2"
-              >
-                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded bg-subtle ${c.accent}`}>
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="flex flex-col">
-                  <span className="text-[10px] font-medium uppercase tracking-wide text-ink-ghost">
-                    {c.label}
+    <div className="border-b border-line bg-surface/50 px-4 py-3 lg:px-6">
+      <div className="mx-auto w-full max-w-[1600px] space-y-3">
+        <section>
+          <BarHeading
+            title="Co-evolution scoreboard"
+            note={`one small attack-and-defend run${kpis ? `, ${kpis.generations} generations` : ""}, synthetic data`}
+          />
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+            {CELLS.map((c) => {
+              const Icon = c.icon;
+              return (
+                <div
+                  key={c.label}
+                  className="flex min-w-0 items-center gap-2.5 rounded border border-line bg-surface/70 px-2.5 py-2"
+                >
+                  <span
+                    className={`hidden h-8 w-8 shrink-0 place-items-center rounded bg-subtle sm:grid ${c.accent}`}
+                  >
+                    <Icon className="h-4 w-4" />
                   </span>
-                  <span className="font-mono text-sm font-bold tabular-nums text-ink">
-                    {c.render(kpis)}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-[10px] font-medium uppercase tracking-wide text-ink-faint">
+                      {c.label}
+                    </span>
+                    <span className="font-mono text-sm font-bold tabular-nums text-ink">
+                      {c.render(kpis)}
+                    </span>
                   </span>
-                </span>
-              </div>
-            );
-          })}
-        </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-xs text-ink-faint">
+            <span className="font-semibold text-ink-soft">Best recall, this run:</span> each
+            generation the model is retrained, then checked against every attack the run has stored
+            so far. This is the share caught by the best retrained model.
+          </p>
+        </section>
+
+        {/* A different experiment from the loop above, so it gets its own heading.
+            The figures come from a results file, see scripts/seed_ui.py. */}
+        <section className="border-t border-line pt-3">
+          <BarHeading title="Detector test" note="separate, larger test, synthetic data" />
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
+            <div className="flex shrink-0 gap-6">
+              <TestFigure label="Trained model" value={pct2(model.recall)} strong />
+              <TestFigure label="Fixed rules" value={pct2(rules.recall)} />
+            </div>
+            <p className="text-xs text-ink-faint">
+              <span className="font-semibold text-ink-soft">Recall at a 1% false-positive rate:</span>{" "}
+              the share of fraud caught when about 1 in 100 genuine payments is wrongly flagged. The
+              model caught {model.caught} of {frauds} frauds among {tested.toLocaleString("en-US")}{" "}
+              later payments it was not trained on. The fixed rules caught {rules.caught}.
+            </p>
+          </div>
+        </section>
       </div>
     </div>
+  );
+}
+
+function BarHeading({ title, note }: { title: string; note: string }) {
+  return (
+    <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2">
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-accent-700">
+        {title}
+      </span>
+      <span className="text-xs text-ink-faint">{note}</span>
+    </div>
+  );
+}
+
+function TestFigure({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <span className="flex flex-col">
+      <span className="text-[10px] font-medium uppercase tracking-wide text-ink-faint">{label}</span>
+      <span
+        className={`font-mono text-lg font-bold tabular-nums ${strong ? "text-accent-700" : "text-ink-soft"}`}
+      >
+        {value}
+      </span>
+    </span>
   );
 }

@@ -1,0 +1,15 @@
+{
+  "source": "reports/examples/example_submission/canonical_summary.json",
+  "test_transactions": 9279,
+  "test_fraud": 261,
+  "model": {
+    "recall": 0.9425,
+    "caught": 246,
+    "false_positives": 90
+  },
+  "fixed_rules": {
+    "recall": 0.2184,
+    "caught": 57,
+    "false_positives": 90
+  }
+}

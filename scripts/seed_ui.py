@@ -18,6 +18,7 @@ from hydraloop.red.dsl.render import render_brief
 
 DEMO_RUN = "example_coevolution"
 SEED_DIR = REPO_ROOT / "ui" / "public" / "seed"
+DETECTOR_TEST = EXAMPLES_DIR / "example_submission" / "canonical_summary.json"
 
 
 def _ensure_genomes(run_path: Path) -> None:
@@ -42,6 +43,26 @@ def _ensure_investigations(run_path: Path) -> None:
         shutil.copy(donor, run_path / "investigations.json")
 
 
+def _detector_test() -> dict:
+    """The held-out detector test shown under the scoreboard, copied from its report."""
+    report = json.loads(DETECTOR_TEST.read_text(encoding="utf-8"))
+
+    def side(key: str) -> dict:
+        return {
+            "recall": report[key]["recall_at_fpr_1pct"],
+            "caught": report[key]["confusion"]["tp"],
+            "false_positives": report[key]["confusion"]["fp"],
+        }
+
+    return {
+        "source": DETECTOR_TEST.relative_to(REPO_ROOT).as_posix(),
+        "test_transactions": report["n_test"],
+        "test_fraud": report["test_fraud_true"],
+        "model": side("ml_vs_true"),
+        "fixed_rules": side("rule_vs_true"),
+    }
+
+
 def main() -> None:
     run_path = EXAMPLES_DIR / DEMO_RUN
     _ensure_genomes(run_path)
@@ -58,6 +79,7 @@ def main() -> None:
         "governance.json": src.verify_ledger(DEMO_RUN),
         "kpis.json": src.kpis(DEMO_RUN),
         "strategist.json": src.strategist(DEMO_RUN),
+        "detector_test.json": _detector_test(),
     }
     for name, payload in payloads.items():
         (SEED_DIR / name).write_text(json.dumps(payload, indent=2), encoding="utf-8")
