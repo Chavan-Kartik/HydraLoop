@@ -52,7 +52,7 @@ const CELLS: Cell[] = [
           </span>
         </span>
       ) : (
-        <span className="text-accent-700">collapses</span>
+        "-"
       ),
   },
   {
@@ -69,16 +69,16 @@ const CELLS: Cell[] = [
       ),
   },
   {
-    label: "Rollbacks blocked",
+    label: "Retrains rejected",
     icon: RotateCcw,
     accent: "text-ink",
-    render: (k) => <Figure value={k?.rollbacks ?? 0} />,
+    render: (k) => (k?.rollbacks !== undefined ? <Figure value={k.rollbacks} /> : "-"),
   },
   {
     label: "Generations",
     icon: Layers,
     accent: "text-ink",
-    render: (k) => <Figure value={k?.generations ?? 0} />,
+    render: (k) => (k ? <Figure value={k.generations} /> : "-"),
   },
 ];
 
