@@ -25,6 +25,10 @@ import { Harden } from "./Harden";
 
 const CACHE_KEY = "hydraloop-lab-last";
 
+// A server that is awake sends its first event almost at once. A longer silence
+// usually means the free host put it to sleep and is starting it again.
+const WAKE_NOTICE_MS = 3000;
+
 const PRESETS: { id: string; label: string; text: string }[] = [
   {
     id: "agentic",
@@ -88,6 +92,7 @@ export function Lab() {
   const params = useSearchParams();
   const [text, setText] = useState(PRESETS[0].text);
   const [busy, setBusy] = useState(false);
+  const [waking, setWaking] = useState(false);
   const [error, setError] = useState("");
   const [log, setLog] = useState<{ t: string; msg: string }[]>([]);
   const [phases, setPhases] = useState<Record<string, Phase>>(
@@ -158,6 +163,14 @@ export function Lab() {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setBusy(true);
+    setWaking(false);
+    const wakeTimer = setTimeout(() => {
+      if (abortRef.current === ctrl) setWaking(true);
+    }, WAKE_NOTICE_MS);
+    const stopWaking = () => {
+      clearTimeout(wakeTimer);
+      if (abortRef.current === ctrl) setWaking(false);
+    };
     setError("");
     setLog([{ t: nowStamp(), msg: `Starting Identify ${ARROW} Detect on this description.` }]);
     setPhases(Object.fromEntries(PIPELINE.map((p) => [p.id, "idle"])));
@@ -165,7 +178,14 @@ export function Lab() {
     setResult({});
     setSelected(null);
     try {
-      await streamLab(payload, applyEvent, ctrl.signal);
+      await streamLab(
+        payload,
+        (ev) => {
+          stopWaking();
+          applyEvent(ev);
+        },
+        ctrl.signal,
+      );
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
       setError(
@@ -174,6 +194,7 @@ export function Lab() {
           : (e as Error).message,
       );
     } finally {
+      stopWaking();
       setBusy(false);
     }
   };
@@ -220,6 +241,15 @@ export function Lab() {
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">
           Type a fraud pattern. Watch every step.
         </h1>
+        <div role="status">
+          {waking && (
+            <p className="mt-3 max-w-3xl rounded-md border border-warn-200 bg-warn-50 p-3 text-sm text-warn-700">
+              <span className="font-semibold">The demo server is waking up.</span> It sleeps when
+              nobody is using it, so the first run can take about a minute. The demo will start by
+              itself.
+            </p>
+          )}
+        </div>
         <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-ink-faint">
           Describe cadence, devices, amounts, not a how-to. The mapper picks a family, the DSL
           clamps a genome, the payment twin emits transactions, a detector scores them, and the
