@@ -11,21 +11,24 @@
     "blakejs": "^1.2.1",
     "framer-motion": "^11.18.2",
     "lucide-react": "^1.31.0",
-    "next": "14.2.5",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "recharts": "2.12.7"
+    "next": "15.5.31",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "2.15.4"
   },
   "devDependencies": {
     "@types/node": "20.14.10",
-    "@types/react": "18.3.3",
-    "@types/react-dom": "18.3.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "autoprefixer": "10.4.19",
-    "postcss": "8.4.39",
+    "postcss": "8.5.35",
     "tailwindcss": "3.4.6",
     "typescript": "5.5.3"
   },
   "engines": {
     "node": "24.x"
+  },
+  "overrides": {
+    "postcss": "$postcss"
   }
 }
